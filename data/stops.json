@@ -1,0 +1,49 @@
+{
+  "routeName": "HAU — Nepo — SM Station (Angeles City)",
+  "speedsKmh": {
+    "motorcycle": {
+      "peak": 22,
+      "offPeak": 32
+    },
+    "ejeep": {
+      "peak": 14,
+      "offPeak": 20
+    }
+  },
+  "stops": [
+    {
+      "id": "hau-gate",
+      "name": "HAU Gate",
+      "subtitle": "Holy Angel University",
+      "lat": 15.1331,
+      "lng": 120.5900,
+      "isTerminal": true,
+      "terminalDirection": "to_sm"
+    },
+    {
+      "id": "nepo-quad",
+      "name": "Nepo",
+      "subtitle": "Nepo Center / Sto. Rosario",
+      "lat": 15.1356,
+      "lng": 120.5878,
+      "isTerminal": false
+    },
+    {
+      "id": "balibago-crossing",
+      "name": "Balibago",
+      "subtitle": "MacArthur Hwy Crossing",
+      "lat": 15.1552,
+      "lng": 120.5914,
+      "isTerminal": false
+    },
+    {
+      "id": "sm-station",
+      "name": "SM Station",
+      "subtitle": "SM City Clark Terminal",
+      "lat": 15.1674,
+      "lng": 120.5804,
+      "isTerminal": true,
+      "terminalDirection": "from_sm"
+    }
+  ]
+}

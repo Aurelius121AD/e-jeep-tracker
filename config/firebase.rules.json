@@ -1,0 +1,41 @@
+{
+  "rules": {
+    "vehicles": {
+      ".read": true,
+      "$unitId": {
+        ".write": "auth != null && root.child('drivers').child(auth.uid).child('unitId').val() === $unitId",
+        ".validate": "newData.hasChildren(['lat', 'lng', 'direction', 'on_duty', 'last_updated'])",
+        "lat": {
+          ".validate": "newData.isNumber() && newData.val() >= 14.8 && newData.val() <= 15.4"
+        },
+        "lng": {
+          ".validate": "newData.isNumber() && newData.val() >= 120.3 && newData.val() <= 121.0"
+        },
+        "speed": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 150"
+        },
+        "heading": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 360"
+        },
+        "direction": {
+          ".validate": "newData.val() === 'to_sm' || newData.val() === 'from_sm'"
+        },
+        "mode": {
+          ".validate": "newData.val() === 'motorcycle' || newData.val() === 'ejeep'"
+        },
+        "on_duty": {
+          ".validate": "newData.isBoolean()"
+        },
+        "last_updated": {
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+    "drivers": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    }
+  }
+}

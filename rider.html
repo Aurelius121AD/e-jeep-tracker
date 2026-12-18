@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Rider Tracker — E-Jeep Motorcycle Prototype</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script src="https://unpkg.com/@turf/turf@7/turf.min.js"></script>
+  <link rel="stylesheet" href="./static/css/styles.css" />
+</head>
+<body class="rider-body">
+  <div class="rider-shell">
+    <!-- Top Status Header -->
+    <header class="rider-header">
+      <div class="rider-top-row">
+        <div>
+          <div class="rider-title">Rider Tracker • <span id="unitLabel">Unit #1 (Moto)</span></div>
+        </div>
+        <a href="./index.html" class="btn-chip">Live Map</a>
+      </div>
+
+      <div class="status-chips">
+        <span class="status-chip" id="gpsStatusChip">
+          <span class="live-dot" id="gpsDot"></span>
+          <span id="gpsStatusText">GPS Standby</span>
+        </span>
+        <span class="status-chip" id="wakeLockChip">Wake Lock OFF</span>
+        <span class="status-chip ok" id="syncChip">Local Real-Time</span>
+      </div>
+    </header>
+
+    <!-- Firebase Login Card (visible only when Firebase is configured & signed out) -->
+    <section id="authCard" class="auth-card hidden">
+      <h2>Rider Login</h2>
+      <p class="duty-hint" style="text-align:left;">Sign in with your assigned Firebase rider account to publish live GPS.</p>
+      <input id="emailInput" class="input-field" type="email" placeholder="rider@example.com" autocomplete="email" />
+      <input id="passwordInput" class="input-field" type="password" placeholder="Password" autocomplete="current-password" />
+      <button id="loginBtn" class="btn-primary" type="button">Sign In</button>
+      <div id="authError" class="error-text hidden"></div>
+    </section>
+
+    <!-- Main Handlebar-Mount Cockpit -->
+    <main id="cockpit" class="rider-shell" style="gap:16px;">
+      <section class="duty-stage">
+        <button id="dutyBtn" class="duty-btn" type="button" aria-pressed="false">
+          <span id="dutyBtnTitle" class="duty-btn-title">START<br />TRACKING</span>
+          <span id="dutyBtnSub" class="duty-btn-sub">Tap to go On Duty</span>
+        </button>
+        <p id="dutyHint" class="duty-hint">
+          Sends live GPS every 5 seconds while On Duty. Auto-switches direction within 50m of terminals.
+        </p>
+        <div id="gpsError" class="error-text hidden"></div>
+      </section>
+
+      <!-- Telemetry Cards -->
+      <section class="telemetry-grid">
+        <div class="telemetry-card">
+          <div id="speedReadout" class="telemetry-val">0 km/h</div>
+          <div class="telemetry-label">Live Speed</div>
+        </div>
+
+        <div class="telemetry-card">
+          <div id="pingReadout" class="telemetry-val">--</div>
+          <div class="telemetry-label">Last Ping</div>
+        </div>
+
+        <div class="telemetry-card">
+          <div id="dirReadout" class="telemetry-val">To SM</div>
+          <div class="telemetry-label">Direction</div>
+          <button id="switchDirBtn" class="mini-switch" type="button">Switch</button>
+        </div>
+      </section>
+
+      <!-- Utility Controls -->
+      <section class="utility-row">
+        <button id="recordRouteBtn" class="btn-outline" type="button">
+          Record Route Path
+        </button>
+        <button id="modeToggleBtn" class="btn-outline" type="button">
+          Mode: Motorcycle
+        </button>
+      </section>
+
+      <section class="utility-row">
+        <button id="simGpsBtn" class="btn-outline" type="button">
+          Simulate GPS Ride
+        </button>
+        <button id="logoutBtn" class="btn-outline hidden" type="button">
+          Sign Out
+        </button>
+      </section>
+    </main>
+  </div>
+
+  <script type="module" src="./static/js/rider.js"></script>
+</body>
+</html>

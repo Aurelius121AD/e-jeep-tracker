@@ -1,0 +1,5 @@
+# Local knowledge graph cache
+graphify-out/
+
+# Keep draft proposal PDF private (only publish the web app)
+*.pdf

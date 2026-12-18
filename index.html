@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>E-Jeep Tracker — Live Map (Motorcycle Prototype)</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Leaflet (Free OpenStreetMap) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <!-- Turf.js (Free Route-Snapping & Distance Math) -->
+  <script src="https://unpkg.com/@turf/turf@7/turf.min.js"></script>
+
+  <link rel="stylesheet" href="./static/css/styles.css" />
+</head>
+<body class="viewer-body">
+  <!-- Floating Top Bar -->
+  <header class="top-bar">
+    <div class="brand-group">
+      <div class="brand-icon" aria-hidden="true">E</div>
+      <div class="brand-text">
+        <h1>E-Jeep Tracker</h1>
+        <div class="brand-sub">
+          <span class="live-pill">
+            <span class="live-dot" id="headerLiveDot"></span>
+            <span id="headerModeBadge">LIVE • Motorcycle Test</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button id="simToggleBtn" class="btn-chip" type="button" title="Simulate a live motorcycle ride along the route">
+        Demo Ride
+      </button>
+      <a href="./rider.html" class="btn-chip">Rider Mode</a>
+    </div>
+  </header>
+
+  <!-- Full-Screen Leaflet Map -->
+  <main id="map" aria-label="Live vehicle map"></main>
+
+  <!-- Commuter ETA Bottom Sheet -->
+  <section class="bottom-sheet" aria-live="polite">
+    <div class="sheet-handle"></div>
+
+    <div class="sheet-header">
+      <div class="stop-selector">
+        <span class="stop-label">Selected Stop</span>
+        <select id="stopSelect" class="stop-select" aria-label="Choose a stop">
+          <option value="sm-station">SM Station</option>
+        </select>
+      </div>
+
+      <div class="dir-toggle" role="group" aria-label="Route direction">
+        <button id="dirToSmBtn" class="dir-btn active" type="button" data-dir="to_sm">To SM</button>
+        <button id="dirFromSmBtn" class="dir-btn" type="button" data-dir="from_sm">From SM</button>
+      </div>
+    </div>
+
+    <div class="eta-card">
+      <div class="eta-main">
+        <div id="etaValue" class="eta-value">Waiting for GPS</div>
+        <div id="etaSub" class="eta-sub">Start Rider Mode or tap Demo Ride</div>
+      </div>
+
+      <div class="freshness-box">
+        <span class="freshness-pill">
+          <span id="freshDot" class="live-dot"></span>
+          <span id="freshText">No signal yet</span>
+        </span>
+        <span id="secondArrival" class="eta-next"></span>
+      </div>
+    </div>
+
+    <div class="meta-row">
+      <span>Distance: <strong id="distanceVal">--</strong></span>
+      <span>Avg speed: <strong id="speedVal">--</strong></span>
+      <span>Backend: <strong id="backendLabel">Local Sync</strong></span>
+    </div>
+  </section>
+
+  <script type="module" src="./static/js/viewer.js"></script>
+</body>
+</html>
