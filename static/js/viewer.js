@@ -1,4 +1,4 @@
-import { APP_CONFIG } from "./config.js";
+import { APP_CONFIG, isFirebaseConfigured } from "./config.js";
 import { getBackendName, publishVehicle, subscribeVehicles } from "./firebase-service.js";
 import { calculateStopEta, formatFreshness, getAgeSeconds } from "./eta.js";
 
@@ -269,15 +269,31 @@ function renderVehiclesAndEta() {
 
 /**
  * Built-in Demo Ride Simulator: moves a virtual motorcycle smoothly along the route
- * so the prototype can be tested immediately without going outside.
+ * so anyone can preview the map. Uses local preview state when Firebase is active
+ * (since public viewers don't have write access to Firebase).
  */
 function toggleSimulation() {
+  const publishDemo = (payload) => {
+    if (isFirebaseConfigured()) {
+      if (payload.on_duty) {
+        state.vehicles = { ...state.vehicles, [payload.unit_id]: payload };
+      } else {
+        const next = { ...state.vehicles };
+        delete next[payload.unit_id];
+        state.vehicles = next;
+      }
+      renderVehiclesAndEta();
+    } else {
+      publishVehicle(payload.unit_id, payload);
+    }
+  };
+
   if (state.simTimer) {
     clearInterval(state.simTimer);
     state.simTimer = null;
     el.simToggleBtn.classList.remove("active");
     el.simToggleBtn.textContent = "Demo Ride";
-    publishVehicle(APP_CONFIG.defaultUnitId, {
+    publishDemo({
       unit_id: APP_CONFIG.defaultUnitId,
       label: APP_CONFIG.defaultUnitLabel,
       lat: 15.1331,
@@ -303,7 +319,7 @@ function toggleSimulation() {
     const pt = turf.along(line, state.simProgressKm, { units: "kilometers" });
     const [lng, lat] = pt.geometry.coordinates;
 
-    publishVehicle(APP_CONFIG.defaultUnitId, {
+    publishDemo({
       unit_id: APP_CONFIG.defaultUnitId,
       label: APP_CONFIG.defaultUnitLabel,
       lat,

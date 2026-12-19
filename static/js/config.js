@@ -22,13 +22,13 @@ export const APP_CONFIG = {
     [17, 20],
   ],
   firebaseConfig: {
-    apiKey: "",
-    authDomain: "",
-    databaseURL: "",
-    projectId: "",
-    storageBucket: "",
-    messagingSenderId: "",
-    appId: "",
+    apiKey: "AIzaSyC7Ha2b23BxEjR9abQLXpSAnSlCXkEIr0o",
+    authDomain: "e-jeeptracker.firebaseapp.com",
+    databaseURL: "https://e-jeeptracker-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "e-jeeptracker",
+    storageBucket: "e-jeeptracker.firebasestorage.app",
+    messagingSenderId: "70273822028",
+    appId: "1:70273822028:web:11a063db4efe56b53273e9",
   },
 };
 
