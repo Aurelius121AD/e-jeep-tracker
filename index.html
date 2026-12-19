@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <title>E-Jeep Tracker — 3D Live Map (Motorcycle Prototype)</title>
+  <title>Pampanga Jeepney & E-Jeep Tracker — 3D Live Map</title>
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,31 +15,29 @@
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
-  <!-- Turf.js (Free Route-Snapping & Distance Math) -->
+  <!-- Turf.js -->
   <script src="https://unpkg.com/@turf/turf@7/turf.min.js"></script>
 
-  <link rel="stylesheet" href="./static/css/styles.css?v=6" />
+  <link rel="stylesheet" href="./static/css/styles.css?v=7" />
 </head>
 <body class="viewer-body">
   <!-- Floating Top Bar -->
   <header class="top-bar">
     <div class="brand-group">
-      <div class="brand-icon" aria-hidden="true">E</div>
+      <div class="brand-icon" aria-hidden="true">P</div>
       <div class="brand-text">
-        <h1>E-Jeep Tracker</h1>
+        <h1>Pampanga Tracker</h1>
         <div class="brand-sub">
           <span class="live-pill">
             <span class="live-dot" id="headerLiveDot"></span>
-            <span id="headerModeBadge">LIVE • Motorcycle Test</span>
+            <span id="headerModeBadge">LIVE • Pampanga Map</span>
           </span>
         </div>
       </div>
     </div>
 
     <div class="top-actions">
-      <button id="simToggleBtn" class="btn-chip" type="button" title="Simulate a live motorcycle ride along the route">
-        Demo Ride
-      </button>
+      <button id="openGuideBtn" class="btn-chip active" type="button">Jeepney Guide</button>
       <a href="./rider.html" class="btn-chip">Rider Mode</a>
     </div>
   </header>
@@ -49,47 +47,55 @@
     <button id="layerSatelliteBtn" class="map-pill active" type="button">Satellite</button>
     <button id="layerStreetsBtn" class="map-pill" type="button">3D Streets</button>
     <button id="toggle3dBtn" class="map-pill active" type="button" title="Toggle 3D tilt view">3D</button>
-    <button id="followMotoBtn" class="map-pill" type="button" title="Center map on live motorcycle">Locate Moto</button>
+    <button id="followMotoBtn" class="map-pill" type="button" title="Center map on live tracker">Locate Live</button>
   </div>
 
-  <!-- Floating Road Incident Alert Banner (Shown when rider reports an incident) -->
+  <!-- Floating Road Incident Alert Banner -->
   <div id="incidentBanner" class="incident-banner hidden" role="alert">
     <span id="incidentBannerText">Road Alert</span>
     <button id="incidentDismissBtn" class="incident-dismiss" type="button" aria-label="Dismiss alert">✕</button>
   </div>
 
-  <!-- Full-Screen 3D Map -->
-  <main id="map" aria-label="Live 3D vehicle map"></main>
+  <!-- Full-Screen Clean 3D Map (No Static Placeholder Pins) -->
+  <main id="map" aria-label="Live 3D Pampanga vehicle map"></main>
 
-  <!-- Commuter ETA Bottom Sheet (Swipe or Tap Handle to Collapse) -->
+  <!-- Pampanga Jeepney Color & Route Guide Drawer -->
+  <aside id="guideDrawer" class="guide-drawer" aria-hidden="true">
+    <div class="guide-drawer-header">
+      <div>
+        <h2>Pampanga Jeepney Guide</h2>
+        <p class="guide-sub">Angeles color-coded routes & provincial corridors</p>
+      </div>
+      <button id="closeGuideBtn" class="btn-chip" type="button">Close ✕</button>
+    </div>
+
+    <div class="guide-search-wrap">
+      <input
+        id="guideSearchInput"
+        class="input-field"
+        type="search"
+        placeholder="Search town, route, or color (e.g. Manibaug, Porac, Gray)..."
+      />
+    </div>
+
+    <div id="guideList" class="guide-list"></div>
+  </aside>
+
+  <!-- Collapsible Live Status Bottom Sheet (Pure GPU 60fps translate3d) -->
   <section id="bottomSheet" class="bottom-sheet" aria-live="polite">
-    <div id="sheetToggleArea" class="sheet-toggle-area" role="button" tabindex="0" aria-expanded="true" title="Tap or swipe down to hide ETA card">
+    <div id="sheetToggleArea" class="sheet-toggle-area" role="button" tabindex="0" aria-expanded="true" title="Tap or swipe down to hide card">
       <div class="sheet-handle"></div>
       <div class="sheet-collapsed-bar">
-        <span id="collapsedSummary" class="collapsed-summary">SM Station • Waiting for GPS</span>
+        <span id="collapsedSummary" class="collapsed-summary">Pampanga Live • Waiting for GPS</span>
         <span id="sheetChevron" class="sheet-chevron" aria-hidden="true">Hide ▾</span>
       </div>
     </div>
 
     <div id="sheetContent" class="sheet-content">
-      <div class="sheet-header">
-        <div class="stop-selector">
-          <span class="stop-label">Selected Stop</span>
-          <select id="stopSelect" class="stop-select" aria-label="Choose a stop">
-            <option value="sm-station">SM Station</option>
-          </select>
-        </div>
-
-        <div class="dir-toggle" role="group" aria-label="Route direction">
-          <button id="dirToSmBtn" class="dir-btn active" type="button" data-dir="to_sm">To SM</button>
-          <button id="dirFromSmBtn" class="dir-btn" type="button" data-dir="from_sm">From SM</button>
-        </div>
-      </div>
-
       <div class="eta-card">
         <div class="eta-main">
           <div id="etaValue" class="eta-value">Waiting for GPS</div>
-          <div id="etaSub" class="eta-sub">Start Rider Mode or tap Demo Ride</div>
+          <div id="etaSub" class="eta-sub">Open Rider Mode on your phone to broadcast live</div>
         </div>
 
         <div class="freshness-box">
@@ -102,13 +108,13 @@
       </div>
 
       <div class="meta-row">
-        <span>Distance: <strong id="distanceVal">--</strong></span>
+        <span>Live Speed: <strong id="speedVal">0 km/h</strong></span>
         <span id="trafficPillViewer" class="traffic-pill clear">Traffic: Smooth</span>
         <span>Backend: <strong id="backendLabel">Firebase Live</strong></span>
       </div>
     </div>
   </section>
 
-  <script type="module" src="./static/js/viewer.js?v=6"></script>
+  <script type="module" src="./static/js/viewer.js?v=7"></script>
 </body>
 </html>

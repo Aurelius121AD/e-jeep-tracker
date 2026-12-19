@@ -1,6 +1,6 @@
-import { APP_CONFIG, isFirebaseConfigured } from "./config.js?v=6";
-import { getBackendName, publishVehicle, subscribeIncident, subscribeVehicles } from "./firebase-service.js?v=6";
-import { calculateStopEta, formatFreshness, getAgeSeconds } from "./eta.js?v=6";
+import { APP_CONFIG } from "./config.js?v=7";
+import { getBackendName, subscribeIncident, subscribeVehicles } from "./firebase-service.js?v=7";
+import { formatFreshness, getAgeSeconds } from "./eta.js?v=7";
 
 const SATELLITE_STYLE = {
   version: 8,
@@ -38,17 +38,12 @@ const SATELLITE_STYLE = {
   ],
 };
 
-// 100% Free 3D OpenFreeMap Liberty Vector Style (with 3D extruded buildings, zero API key)
+// 100% Free 3D OpenFreeMap Liberty Vector Style (3D buildings, zero API key)
 const STREETS_3D_STYLE = "https://tiles.openfreemap.org/styles/liberty";
 
 const state = {
-  stopsData: null,
-  routes: { to_sm: null, from_sm: null },
-  selectedStopId: "sm-station",
-  direction: "to_sm",
   vehicles: {},
-  simTimer: null,
-  simProgressKm: 0,
+  jeepneyData: null,
   mapStyle: "satellite",
   is3D: true,
   hasAutoFocusedLive: false,
@@ -57,23 +52,16 @@ const state = {
 };
 
 const el = {
-  stopSelect: document.getElementById("stopSelect"),
-  dirToSmBtn: document.getElementById("dirToSmBtn"),
-  dirFromSmBtn: document.getElementById("dirFromSmBtn"),
   etaValue: document.getElementById("etaValue"),
   etaSub: document.getElementById("etaSub"),
   freshDot: document.getElementById("freshDot"),
   freshText: document.getElementById("freshText"),
   secondArrival: document.getElementById("secondArrival"),
-  distanceVal: document.getElementById("distanceVal"),
+  speedVal: document.getElementById("speedVal"),
   trafficPillViewer: document.getElementById("trafficPillViewer"),
   backendLabel: document.getElementById("backendLabel"),
-  incidentBanner: document.getElementById("incidentBanner"),
-  incidentBannerText: document.getElementById("incidentBannerText"),
-  incidentDismissBtn: document.getElementById("incidentDismissBtn"),
   headerLiveDot: document.getElementById("headerLiveDot"),
   headerModeBadge: document.getElementById("headerModeBadge"),
-  simToggleBtn: document.getElementById("simToggleBtn"),
   layerSatelliteBtn: document.getElementById("layerSatelliteBtn"),
   layerStreetsBtn: document.getElementById("layerStreetsBtn"),
   toggle3dBtn: document.getElementById("toggle3dBtn"),
@@ -82,10 +70,17 @@ const el = {
   sheetToggleArea: document.getElementById("sheetToggleArea"),
   sheetChevron: document.getElementById("sheetChevron"),
   collapsedSummary: document.getElementById("collapsedSummary"),
+  incidentBanner: document.getElementById("incidentBanner"),
+  incidentBannerText: document.getElementById("incidentBannerText"),
+  incidentDismissBtn: document.getElementById("incidentDismissBtn"),
+  openGuideBtn: document.getElementById("openGuideBtn"),
+  closeGuideBtn: document.getElementById("closeGuideBtn"),
+  guideDrawer: document.getElementById("guideDrawer"),
+  guideSearchInput: document.getElementById("guideSearchInput"),
+  guideList: document.getElementById("guideList"),
 };
 
 let map = null;
-const stopMarkers = new Map();
 const vehicleMarkers = new Map();
 let incidentMarker = null;
 
@@ -100,46 +95,23 @@ function createVehicleElement(mode = "motorcycle") {
   return wrap;
 }
 
-function createStopElement(stop, isSelected) {
-  const wrap = document.createElement("div");
-  wrap.className = "stop-marker-wrap";
-  wrap.innerHTML = `<div class="stop-pin ${isSelected ? "selected" : ""}"></div><span class="stop-name-tag">${stop.name}</span>`;
-  wrap.addEventListener("click", (e) => {
-    e.stopPropagation();
-    state.selectedStopId = stop.id;
-    el.stopSelect.value = stop.id;
-    updateStopPinStyles();
-    renderVehiclesAndEta();
-  });
-  return wrap;
-}
-
 async function init() {
   el.backendLabel.textContent = getBackendName();
 
-  const [stopsRes, toSmRes, fromSmRes] = await Promise.all([
-    fetch("./data/stops.json?v=3"),
-    fetch("./data/route_to_sm.geojson?v=3"),
-    fetch("./data/route_from_sm.geojson?v=3"),
-  ]);
-  state.stopsData = await stopsRes.json();
-  state.routes.to_sm = await toSmRes.json();
-  state.routes.from_sm = await fromSmRes.json();
-
-  // Support QR code stop deep link (?stop=sm-station)
-  const params = new URLSearchParams(window.location.search);
-  const urlStop = params.get("stop");
-  if (urlStop && state.stopsData.stops.some((s) => s.id === urlStop)) {
-    state.selectedStopId = urlStop;
+  try {
+    const res = await fetch("./data/pampanga_jeepneys.json?v=7");
+    state.jeepneyData = await res.json();
+    renderJeepneyGuide("");
+  } catch (err) {
+    console.warn("Could not load Pampanga jeepney guide:", err);
   }
 
-  populateStopSelector();
   initMap();
   bindEvents();
 
   await subscribeVehicles((vehicles) => {
     state.vehicles = vehicles || {};
-    renderVehiclesAndEta();
+    renderVehicles();
   });
 
   await subscribeIncident((inc) => {
@@ -148,28 +120,18 @@ async function init() {
   });
 
   setInterval(() => {
-    renderVehiclesAndEta();
+    renderVehicles();
     renderIncident();
   }, 1000);
-}
-
-function populateStopSelector() {
-  el.stopSelect.innerHTML = "";
-  for (const stop of state.stopsData.stops) {
-    const opt = document.createElement("option");
-    opt.value = stop.id;
-    opt.textContent = stop.name;
-    if (stop.id === state.selectedStopId) opt.selected = true;
-    el.stopSelect.appendChild(opt);
-  }
 }
 
 function initMap() {
   map = new maplibregl.Map({
     container: "map",
     style: SATELLITE_STYLE,
-    center: [APP_CONFIG.defaultCenter[1], APP_CONFIG.defaultCenter[0]],
-    zoom: 14.5,
+    // Centered cleanly on Pampanga (Angeles / Porac / San Fernando corridor)
+    center: [120.585, 15.135],
+    zoom: 13.2,
     pitch: 55,
     bearing: -12,
     antialias: true,
@@ -177,96 +139,10 @@ function initMap() {
   });
 
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
-
-  map.on("style.load", () => {
-    addRouteLayers();
-    updateRouteStyles();
-  });
-
-  // Add Stop Pins
-  for (const stop of state.stopsData.stops) {
-    const markerEl = createStopElement(stop, stop.id === state.selectedStopId);
-    const marker = new maplibregl.Marker({ element: markerEl, anchor: "left" })
-      .setLngLat([stop.lng, stop.lat])
-      .addTo(map);
-    stopMarkers.set(stop.id, { marker, el: markerEl });
-  }
-}
-
-function addRouteLayers() {
-  if (!map.getSource("route-to-sm")) {
-    map.addSource("route-to-sm", { type: "geojson", data: state.routes.to_sm });
-    map.addLayer({
-      id: "route-to-sm-casing",
-      type: "line",
-      source: "route-to-sm",
-      layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": "#ffffff", "line-width": 9, "line-opacity": 0.9 },
-    });
-    map.addLayer({
-      id: "route-to-sm-line",
-      type: "line",
-      source: "route-to-sm",
-      layout: { "line-join": "round", "line-cap": "round" },
-      paint: { "line-color": "#0ea5e9", "line-width": 5.5, "line-opacity": 0.98 },
-    });
-  }
-
-  if (!map.getSource("route-from-sm")) {
-    map.addSource("route-from-sm", { type: "geojson", data: state.routes.from_sm });
-    map.addLayer({
-      id: "route-from-sm-line",
-      type: "line",
-      source: "route-from-sm",
-      layout: { "line-join": "round", "line-cap": "round" },
-      paint: {
-        "line-color": "#7dd3fc",
-        "line-width": 4,
-        "line-dasharray": [2, 2],
-        "line-opacity": 0.85,
-      },
-    });
-  }
-}
-
-function updateRouteStyles() {
-  if (!map || !map.getLayer("route-to-sm-line") || !map.getLayer("route-from-sm-line")) return;
-  const toSmActive = state.direction === "to_sm";
-  map.setPaintProperty("route-to-sm-line", "line-color", toSmActive ? "#0ea5e9" : "#7dd3fc");
-  map.setPaintProperty("route-to-sm-line", "line-width", toSmActive ? 6 : 3.5);
-  map.setPaintProperty("route-from-sm-line", "line-color", toSmActive ? "#7dd3fc" : "#0ea5e9");
-  map.setPaintProperty("route-from-sm-line", "line-width", toSmActive ? 3.5 : 6);
-}
-
-function updateStopPinStyles() {
-  for (const stop of state.stopsData.stops) {
-    const item = stopMarkers.get(stop.id);
-    if (!item) continue;
-    const pin = item.el.querySelector(".stop-pin");
-    if (pin) pin.classList.toggle("selected", stop.id === state.selectedStopId);
-  }
 }
 
 function bindEvents() {
-  el.stopSelect.addEventListener("change", (e) => {
-    state.selectedStopId = e.target.value;
-    updateStopPinStyles();
-    renderVehiclesAndEta();
-  });
-
-  const setDirection = (dir) => {
-    state.direction = dir;
-    el.dirToSmBtn.classList.toggle("active", dir === "to_sm");
-    el.dirFromSmBtn.classList.toggle("active", dir === "from_sm");
-    updateRouteStyles();
-    renderVehiclesAndEta();
-  };
-
-  el.dirToSmBtn.addEventListener("click", () => setDirection("to_sm"));
-  el.dirFromSmBtn.addEventListener("click", () => setDirection("from_sm"));
-  el.simToggleBtn.addEventListener("click", toggleSimulation);
-
-  // Collapsible / swipeable bottom ETA sheet
+  // Smooth 60fps bottom sheet toggle & swipe
   const setSheetCollapsed = (collapsed) => {
     el.bottomSheet.classList.toggle("collapsed", collapsed);
     el.sheetToggleArea.setAttribute("aria-expanded", String(!collapsed));
@@ -290,6 +166,16 @@ function bindEvents() {
     else if (dy < -24) setSheetCollapsed(false);
   }, { passive: true });
 
+  // Guide Drawer toggle + live search
+  const setGuideOpen = (open) => {
+    el.guideDrawer.classList.toggle("open", open);
+    el.guideDrawer.setAttribute("aria-hidden", String(!open));
+  };
+  el.openGuideBtn.addEventListener("click", () => setGuideOpen(true));
+  el.closeGuideBtn.addEventListener("click", () => setGuideOpen(false));
+  el.guideSearchInput.addEventListener("input", (e) => renderJeepneyGuide(e.target.value));
+
+  // Dismiss incident banner
   if (el.incidentDismissBtn) {
     el.incidentDismissBtn.addEventListener("click", () => {
       state.incidentDismissedAt = state.activeIncident?.reported_at || Date.now();
@@ -297,6 +183,7 @@ function bindEvents() {
     });
   }
 
+  // Satellite / 3D Streets / 3D Tilt / Locate Live
   el.layerSatelliteBtn.addEventListener("click", () => {
     if (state.mapStyle === "satellite") return;
     state.mapStyle = "satellite";
@@ -319,7 +206,7 @@ function bindEvents() {
     map.easeTo({
       pitch: state.is3D ? 55 : 0,
       bearing: state.is3D ? -12 : 0,
-      duration: 600,
+      duration: 500,
     });
   });
 
@@ -330,20 +217,84 @@ function bindEvents() {
         center: [active.lng, active.lat],
         zoom: 16.5,
         pitch: state.is3D ? 60 : 0,
-        duration: 900,
+        duration: 850,
       });
     } else {
       map.flyTo({
-        center: [APP_CONFIG.defaultCenter[1], APP_CONFIG.defaultCenter[0]],
-        zoom: 14.5,
+        center: [120.585, 15.135],
+        zoom: 13.2,
         pitch: state.is3D ? 55 : 0,
-        duration: 800,
+        duration: 750,
       });
     }
   });
 }
 
-function renderVehiclesAndEta() {
+function renderJeepneyGuide(query) {
+  if (!state.jeepneyData || !el.guideList) return;
+  const q = (query || "").trim().toLowerCase();
+  el.guideList.innerHTML = "";
+
+  const angelesMatches = (state.jeepneyData.angelesColorCoded || []).filter((item) => {
+    if (!q) return true;
+    const hay = `${item.color} ${item.route} ${(item.keyAreas || []).join(" ")}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  const provMatches = (state.jeepneyData.provincialAndInterTown || []).filter((item) => {
+    if (!q) return true;
+    const hay = `${item.area} ${item.colorSystem} ${(item.routes || []).join(" ")} ${(item.hubs || []).join(" ")}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  if (angelesMatches.length > 0) {
+    const h = document.createElement("div");
+    h.className = "guide-section-title";
+    h.textContent = "Angeles City — Color-Coded Jeepneys";
+    el.guideList.appendChild(h);
+
+    for (const item of angelesMatches) {
+      const card = document.createElement("div");
+      card.className = "jeep-card";
+      card.innerHTML = `
+        <div class="jeep-card-top">
+          <span class="jeep-swatch" style="background:${item.hex}"></span>
+          <span class="jeep-title">${item.color} — ${item.route}</span>
+        </div>
+        <div class="jeep-meta">Key areas: ${(item.keyAreas || []).join(" • ")}</div>
+      `;
+      el.guideList.appendChild(card);
+    }
+  }
+
+  if (provMatches.length > 0) {
+    const h = document.createElement("div");
+    h.className = "guide-section-title";
+    h.textContent = "Pampanga Provincial & Inter-Town Routes";
+    el.guideList.appendChild(h);
+
+    for (const item of provMatches) {
+      const card = document.createElement("div");
+      card.className = "jeep-card";
+      const routesHtml = (item.routes || []).map((r) => `<li>${r}</li>`).join("");
+      card.innerHTML = `
+        <div class="jeep-title">${item.area}</div>
+        <div class="jeep-meta"><strong>Color / ID:</strong> ${item.colorSystem}</div>
+        <ul class="jeep-route-list">${routesHtml}</ul>
+      `;
+      el.guideList.appendChild(card);
+    }
+  }
+
+  if (angelesMatches.length === 0 && provMatches.length === 0) {
+    const empty = document.createElement("div");
+    empty.className = "jeep-meta";
+    empty.textContent = `No Pampanga jeepney routes matched "${query}".`;
+    el.guideList.appendChild(empty);
+  }
+}
+
+function renderVehicles() {
   const now = Date.now();
   const activeUnits = [];
   const seenIds = new Set();
@@ -365,7 +316,7 @@ function renderVehiclesAndEta() {
         .setLngLat([v.lng, v.lat])
         .setPopup(popup)
         .addTo(map);
-      vehicleMarkers.set(unitId, { marker: m, mode: v.mode, popup });
+      vehicleMarkers.set(unitId, { marker: m, popup });
 
       if (!state.hasAutoFocusedLive && map) {
         state.hasAutoFocusedLive = true;
@@ -373,7 +324,7 @@ function renderVehiclesAndEta() {
           center: [v.lng, v.lat],
           zoom: 16,
           pitch: state.is3D ? 58 : 0,
-          duration: 1000,
+          duration: 900,
         });
       }
     } else {
@@ -390,59 +341,42 @@ function renderVehiclesAndEta() {
     }
   }
 
-  const primaryMode = activeUnits[0]?.mode === "ejeep" ? "E-Jeep Mode" : "Motorcycle Test";
-  el.headerModeBadge.textContent =
-    activeUnits.length > 0 ? `LIVE • ${primaryMode}` : "STANDBY • Motorcycle Test";
-  el.headerLiveDot.className = `live-dot ${activeUnits.length > 0 ? "fresh" : ""}`;
+  const primary = activeUnits[0];
+  const trafficLabels = { clear: "Traffic: Smooth", moderate: "Traffic: Moderate", heavy: "Traffic: Heavy" };
 
-  const selectedStop = state.stopsData.stops.find((s) => s.id === state.selectedStopId);
-  const routeGeo = state.routes[state.direction];
-
-  const arrivals = activeUnits
-    .filter((u) => u.direction === state.direction)
-    .map((u) => calculateStopEta(u, selectedStop, routeGeo, state.stopsData.speedsKmh))
-    .filter(Boolean)
-    .sort((a, b) => a.remainingKm - b.remainingKm);
-
-  if (arrivals.length === 0) {
-    el.etaValue.textContent = activeUnits.length > 0 ? "No unit headed here" : "Waiting for GPS";
-    el.etaSub.textContent =
-      activeUnits.length > 0
-        ? "Switch direction or tap Locate Moto"
-        : "Start Rider Mode or tap Demo Ride";
-    el.collapsedSummary.textContent = `${selectedStop?.name || "SM Station"} • ${el.etaValue.textContent}`;
+  if (!primary) {
+    el.headerModeBadge.textContent = "STANDBY • Pampanga Map";
+    el.headerLiveDot.className = "live-dot";
+    el.etaValue.textContent = "Waiting for GPS";
+    el.etaSub.textContent = "Open Rider Mode on your phone to broadcast live";
+    el.collapsedSummary.textContent = "Pampanga Live • Waiting for GPS";
     el.freshDot.className = "live-dot";
-    el.freshText.textContent = activeUnits.length > 0 ? "Active on opposite route" : "No signal yet";
+    el.freshText.textContent = "No signal yet";
     el.secondArrival.textContent = "";
-    el.distanceVal.textContent = "--";
-    if (el.trafficPillViewer) {
-      el.trafficPillViewer.textContent = "Traffic: --";
-      el.trafficPillViewer.className = "traffic-pill clear";
-    }
+    el.speedVal.textContent = "0 km/h";
+    el.trafficPillViewer.textContent = "Traffic: --";
+    el.trafficPillViewer.className = "traffic-pill clear";
     return;
   }
 
-  const next = arrivals[0];
-  const activeUnitObj = activeUnits.find((u) => u.unit_id === next.unitId) || activeUnits[0];
-  const traffic = activeUnitObj?.traffic_status || "clear";
-  const trafficLabels = { clear: "Traffic: Smooth", moderate: "Traffic: Moderate", heavy: "Traffic: Heavy" };
-
-  el.etaValue.textContent = next.label;
-  el.etaSub.textContent = `Next arrival (${next.mode === "ejeep" ? "E-Jeep" : "Motorcycle"})`;
-  el.collapsedSummary.textContent = `${selectedStop?.name || "SM Station"} • ${next.label}`;
-  el.freshDot.className = `live-dot ${next.ageSeconds <= 20 ? "fresh" : "stale"}`;
-  el.freshText.textContent = formatFreshness(next.ageSeconds);
-  el.secondArrival.textContent = arrivals[1] ? `After that: ${arrivals[1].label}` : "";
-  el.distanceVal.textContent = `${next.remainingKm.toFixed(1)} km`;
-  if (el.trafficPillViewer) {
-    el.trafficPillViewer.textContent = trafficLabels[traffic] || "Traffic: Smooth";
-    el.trafficPillViewer.className = `traffic-pill ${traffic}`;
-  }
+  const traffic = primary.traffic_status || "clear";
+  const modeLabel = primary.mode === "ejeep" ? "E-Jeep" : "Motorcycle";
+  el.headerModeBadge.textContent = `LIVE • ${activeUnits.length} Active (${modeLabel})`;
+  el.headerLiveDot.className = "live-dot fresh";
+  el.etaValue.textContent = `${primary.label || primary.unit_id}`;
+  el.etaSub.textContent = `Live GPS • ${primary.lat.toFixed(4)}, ${primary.lng.toFixed(4)}`;
+  el.collapsedSummary.textContent = `${primary.label || primary.unit_id} • ${primary.speed || 0} km/h`;
+  el.freshDot.className = `live-dot ${primary.age <= 20 ? "fresh" : "stale"}`;
+  el.freshText.textContent = formatFreshness(primary.age);
+  el.secondArrival.textContent = activeUnits.length > 1 ? `+${activeUnits.length - 1} more active` : "";
+  el.speedVal.textContent = `${primary.speed || 0} km/h`;
+  el.trafficPillViewer.textContent = trafficLabels[traffic] || "Traffic: Smooth";
+  el.trafficPillViewer.className = `traffic-pill ${traffic}`;
 }
 
 function renderIncident() {
   const inc = state.activeIncident;
-  const maxAgeMs = 30 * 60 * 1000; // Auto-expire alerts after 30 minutes
+  const maxAgeMs = 30 * 60 * 1000;
   const isValid = inc && inc.reported_at && Date.now() - inc.reported_at < maxAgeMs;
 
   if (!isValid) {
@@ -479,73 +413,8 @@ function renderIncident() {
   }
 }
 
-function toggleSimulation() {
-  const publishDemo = (payload) => {
-    if (isFirebaseConfigured()) {
-      if (payload.on_duty) {
-        state.vehicles = { ...state.vehicles, [payload.unit_id]: payload };
-      } else {
-        const next = { ...state.vehicles };
-        delete next[payload.unit_id];
-        state.vehicles = next;
-      }
-      renderVehiclesAndEta();
-    } else {
-      publishVehicle(payload.unit_id, payload);
-    }
-  };
-
-  if (state.simTimer) {
-    clearInterval(state.simTimer);
-    state.simTimer = null;
-    el.simToggleBtn.classList.remove("active");
-    el.simToggleBtn.textContent = "Demo Ride";
-    publishDemo({
-      unit_id: APP_CONFIG.defaultUnitId,
-      label: APP_CONFIG.defaultUnitLabel,
-      lat: 15.1331,
-      lng: 120.59,
-      speed: 0,
-      heading: 0,
-      direction: state.direction,
-      mode: "motorcycle",
-      on_duty: false,
-      last_updated: Date.now(),
-    });
-    return;
-  }
-
-  state.simProgressKm = 0;
-  el.simToggleBtn.classList.add("active");
-  el.simToggleBtn.textContent = "Stop Demo";
-
-  const stepDemo = () => {
-    const line = state.routes[state.direction].features[0];
-    const totalKm = turf.length(line, { units: "kilometers" });
-    state.simProgressKm = (state.simProgressKm + 0.08) % totalKm;
-    const pt = turf.along(line, state.simProgressKm, { units: "kilometers" });
-    const [lng, lat] = pt.geometry.coordinates;
-
-    publishDemo({
-      unit_id: APP_CONFIG.defaultUnitId,
-      label: APP_CONFIG.defaultUnitLabel,
-      lat,
-      lng,
-      speed: 26,
-      heading: 0,
-      direction: state.direction,
-      mode: "motorcycle",
-      on_duty: true,
-      last_updated: Date.now(),
-    });
-  };
-
-  stepDemo();
-  state.simTimer = setInterval(stepDemo, 1500);
-}
-
 init().catch((err) => {
   console.error("Failed to initialize viewer:", err);
   el.etaValue.textContent = "Load Error";
-  el.etaSub.textContent = "Could not load map data";
+  el.etaSub.textContent = "Could not load map";
 });
