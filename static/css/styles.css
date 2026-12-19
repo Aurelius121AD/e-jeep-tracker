@@ -715,15 +715,75 @@ a {
   font-weight: 600;
 }
 
-/* Leaflet Zoom Control Styling */
-.leaflet-control-zoom {
-  border: 1px solid var(--border-strong) !important;
-  border-radius: 12px !important;
-  overflow: hidden;
-  box-shadow: var(--shadow-sm) !important;
-  margin-top: 86px !important;
+/* Floating 3D & Satellite Map Mode Bar */
+.map-mode-bar {
+  position: fixed;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-sm);
 }
 
-.leaflet-control-zoom a {
-  color: var(--sky-700) !important;
+.map-pill {
+  border: none;
+  background: transparent;
+  color: var(--sky-900);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  transition: all 0.16s ease;
+  white-space: nowrap;
+}
+
+.map-pill:hover {
+  background: var(--sky-50);
+}
+
+.map-pill.active {
+  background: var(--sky-500);
+  color: var(--white);
+  box-shadow: 0 2px 8px rgba(14, 165, 233, 0.35);
+}
+
+.stop-marker-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.stop-name-tag {
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--sky-200);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-weight: 700;
+  font-size: 11px;
+  padding: 2px 7px;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+}
+
+/* MapLibre Control Positioning */
+.maplibregl-ctrl-top-right {
+  top: 132px !important;
+  right: 12px !important;
+}
+
+.maplibregl-ctrl-group {
+  border-radius: 12px !important;
+  border: 1px solid var(--border-strong) !important;
+  box-shadow: var(--shadow-sm) !important;
+  overflow: hidden;
 }

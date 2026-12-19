@@ -3,30 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>E-Jeep Tracker — Live Map (Motorcycle Prototype)</title>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <title>E-Jeep Tracker — 3D Live Map (Motorcycle Prototype)</title>
 
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Leaflet (Free OpenStreetMap) -->
-  <link
-    rel="stylesheet"
-    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-    crossorigin=""
-  />
-  <script
-    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-    crossorigin=""
-  ></script>
+  <!-- MapLibre GL JS (100% Free Open-Source 3D WebGL Map Engine, Zero API Key) -->
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 
   <!-- Turf.js (Free Route-Snapping & Distance Math) -->
   <script src="https://unpkg.com/@turf/turf@7/turf.min.js"></script>
 
-  <link rel="stylesheet" href="./static/css/styles.css" />
+  <link rel="stylesheet" href="./static/css/styles.css?v=3" />
 </head>
 <body class="viewer-body">
   <!-- Floating Top Bar -->
@@ -52,8 +44,16 @@
     </div>
   </header>
 
-  <!-- Full-Screen Leaflet Map -->
-  <main id="map" aria-label="Live vehicle map"></main>
+  <!-- Floating 3D & Satellite Map Controls -->
+  <div class="map-mode-bar" role="group" aria-label="Map view controls">
+    <button id="layerSatelliteBtn" class="map-pill active" type="button">Satellite</button>
+    <button id="layerStreetsBtn" class="map-pill" type="button">3D Streets</button>
+    <button id="toggle3dBtn" class="map-pill active" type="button" title="Toggle 3D tilt view">3D</button>
+    <button id="followMotoBtn" class="map-pill" type="button" title="Center map on live motorcycle">Locate Moto</button>
+  </div>
+
+  <!-- Full-Screen 3D Map -->
+  <main id="map" aria-label="Live 3D vehicle map"></main>
 
   <!-- Commuter ETA Bottom Sheet -->
   <section class="bottom-sheet" aria-live="polite">
@@ -91,10 +91,10 @@
     <div class="meta-row">
       <span>Distance: <strong id="distanceVal">--</strong></span>
       <span>Avg speed: <strong id="speedVal">--</strong></span>
-      <span>Backend: <strong id="backendLabel">Local Sync</strong></span>
+      <span>Backend: <strong id="backendLabel">Firebase Live</strong></span>
     </div>
   </section>
 
-  <script type="module" src="./static/js/viewer.js"></script>
+  <script type="module" src="./static/js/viewer.js?v=3"></script>
 </body>
 </html>
