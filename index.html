@@ -18,7 +18,7 @@
   <!-- Turf.js (Free Route-Snapping & Distance Math) -->
   <script src="https://unpkg.com/@turf/turf@7/turf.min.js"></script>
 
-  <link rel="stylesheet" href="./static/css/styles.css?v=3" />
+  <link rel="stylesheet" href="./static/css/styles.css?v=4" />
 </head>
 <body class="viewer-body">
   <!-- Floating Top Bar -->
@@ -55,46 +55,54 @@
   <!-- Full-Screen 3D Map -->
   <main id="map" aria-label="Live 3D vehicle map"></main>
 
-  <!-- Commuter ETA Bottom Sheet -->
-  <section class="bottom-sheet" aria-live="polite">
-    <div class="sheet-handle"></div>
-
-    <div class="sheet-header">
-      <div class="stop-selector">
-        <span class="stop-label">Selected Stop</span>
-        <select id="stopSelect" class="stop-select" aria-label="Choose a stop">
-          <option value="sm-station">SM Station</option>
-        </select>
-      </div>
-
-      <div class="dir-toggle" role="group" aria-label="Route direction">
-        <button id="dirToSmBtn" class="dir-btn active" type="button" data-dir="to_sm">To SM</button>
-        <button id="dirFromSmBtn" class="dir-btn" type="button" data-dir="from_sm">From SM</button>
+  <!-- Commuter ETA Bottom Sheet (Swipe or Tap Handle to Collapse) -->
+  <section id="bottomSheet" class="bottom-sheet" aria-live="polite">
+    <div id="sheetToggleArea" class="sheet-toggle-area" role="button" tabindex="0" aria-expanded="true" title="Tap or swipe down to hide ETA card">
+      <div class="sheet-handle"></div>
+      <div class="sheet-collapsed-bar">
+        <span id="collapsedSummary" class="collapsed-summary">SM Station • Waiting for GPS</span>
+        <span id="sheetChevron" class="sheet-chevron" aria-hidden="true">Hide ▾</span>
       </div>
     </div>
 
-    <div class="eta-card">
-      <div class="eta-main">
-        <div id="etaValue" class="eta-value">Waiting for GPS</div>
-        <div id="etaSub" class="eta-sub">Start Rider Mode or tap Demo Ride</div>
+    <div id="sheetContent" class="sheet-content">
+      <div class="sheet-header">
+        <div class="stop-selector">
+          <span class="stop-label">Selected Stop</span>
+          <select id="stopSelect" class="stop-select" aria-label="Choose a stop">
+            <option value="sm-station">SM Station</option>
+          </select>
+        </div>
+
+        <div class="dir-toggle" role="group" aria-label="Route direction">
+          <button id="dirToSmBtn" class="dir-btn active" type="button" data-dir="to_sm">To SM</button>
+          <button id="dirFromSmBtn" class="dir-btn" type="button" data-dir="from_sm">From SM</button>
+        </div>
       </div>
 
-      <div class="freshness-box">
-        <span class="freshness-pill">
-          <span id="freshDot" class="live-dot"></span>
-          <span id="freshText">No signal yet</span>
-        </span>
-        <span id="secondArrival" class="eta-next"></span>
-      </div>
-    </div>
+      <div class="eta-card">
+        <div class="eta-main">
+          <div id="etaValue" class="eta-value">Waiting for GPS</div>
+          <div id="etaSub" class="eta-sub">Start Rider Mode or tap Demo Ride</div>
+        </div>
 
-    <div class="meta-row">
-      <span>Distance: <strong id="distanceVal">--</strong></span>
-      <span>Avg speed: <strong id="speedVal">--</strong></span>
-      <span>Backend: <strong id="backendLabel">Firebase Live</strong></span>
+        <div class="freshness-box">
+          <span class="freshness-pill">
+            <span id="freshDot" class="live-dot"></span>
+            <span id="freshText">No signal yet</span>
+          </span>
+          <span id="secondArrival" class="eta-next"></span>
+        </div>
+      </div>
+
+      <div class="meta-row">
+        <span>Distance: <strong id="distanceVal">--</strong></span>
+        <span>Avg speed: <strong id="speedVal">--</strong></span>
+        <span>Backend: <strong id="backendLabel">Firebase Live</strong></span>
+      </div>
     </div>
   </section>
 
-  <script type="module" src="./static/js/viewer.js?v=3"></script>
+  <script type="module" src="./static/js/viewer.js?v=4"></script>
 </body>
 </html>

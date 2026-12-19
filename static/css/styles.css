@@ -202,7 +202,7 @@ a {
   border-color: var(--sky-500);
 }
 
-/* Bottom Sheet */
+/* Bottom Sheet (Collapsible & Swipeable) */
 .bottom-sheet {
   position: fixed;
   bottom: 14px;
@@ -215,16 +215,87 @@ a {
   backdrop-filter: blur(14px);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
-  padding: 12px 18px 16px;
+  padding: 10px 18px 16px;
   box-shadow: var(--shadow-lg);
+  transition: max-width 0.25s ease, padding 0.25s ease, border-radius 0.25s ease, transform 0.25s ease;
+}
+
+.bottom-sheet.collapsed {
+  max-width: 310px;
+  padding: 8px 14px 10px;
+  border-radius: var(--radius-full);
+}
+
+.sheet-toggle-area {
+  cursor: pointer;
+  user-select: none;
+  touch-action: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.bottom-sheet.collapsed .sheet-toggle-area {
+  margin-bottom: 0;
 }
 
 .sheet-handle {
-  width: 38px;
+  width: 40px;
   height: 4px;
   border-radius: var(--radius-full);
-  background: var(--sky-200);
-  margin: 0 auto 12px;
+  background: var(--sky-300);
+}
+
+.sheet-collapsed-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.collapsed-summary {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sky-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  max-width: 0;
+  transition: opacity 0.2s ease;
+}
+
+.bottom-sheet.collapsed .collapsed-summary {
+  opacity: 1;
+  max-width: 210px;
+}
+
+.sheet-chevron {
+  margin-left: auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sky-600);
+  background: var(--sky-50);
+  border: 1px solid var(--sky-200);
+  padding: 3px 9px;
+  border-radius: var(--radius-full);
+  white-space: nowrap;
+}
+
+.sheet-content {
+  overflow: hidden;
+  max-height: 360px;
+  opacity: 1;
+  transition: max-height 0.28s ease, opacity 0.2s ease;
+}
+
+.bottom-sheet.collapsed .sheet-content {
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
 }
 
 .sheet-header {

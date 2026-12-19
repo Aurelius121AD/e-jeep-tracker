@@ -73,6 +73,10 @@ const el = {
   layerStreetsBtn: document.getElementById("layerStreetsBtn"),
   toggle3dBtn: document.getElementById("toggle3dBtn"),
   followMotoBtn: document.getElementById("followMotoBtn"),
+  bottomSheet: document.getElementById("bottomSheet"),
+  sheetToggleArea: document.getElementById("sheetToggleArea"),
+  sheetChevron: document.getElementById("sheetChevron"),
+  collapsedSummary: document.getElementById("collapsedSummary"),
 };
 
 let map = null;
@@ -248,6 +252,30 @@ function bindEvents() {
   el.dirFromSmBtn.addEventListener("click", () => setDirection("from_sm"));
   el.simToggleBtn.addEventListener("click", toggleSimulation);
 
+  // Collapsible / swipeable bottom ETA sheet
+  const setSheetCollapsed = (collapsed) => {
+    el.bottomSheet.classList.toggle("collapsed", collapsed);
+    el.sheetToggleArea.setAttribute("aria-expanded", String(!collapsed));
+    el.sheetChevron.textContent = collapsed ? "Show ▴" : "Hide ▾";
+  };
+
+  el.sheetToggleArea.addEventListener("click", () => {
+    setSheetCollapsed(!el.bottomSheet.classList.contains("collapsed"));
+  });
+
+  let touchStartY = null;
+  el.sheetToggleArea.addEventListener("touchstart", (e) => {
+    touchStartY = e.touches[0].clientY;
+  }, { passive: true });
+
+  el.sheetToggleArea.addEventListener("touchend", (e) => {
+    if (touchStartY === null) return;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    touchStartY = null;
+    if (dy > 24) setSheetCollapsed(true);
+    else if (dy < -24) setSheetCollapsed(false);
+  }, { passive: true });
+
   el.layerSatelliteBtn.addEventListener("click", () => {
     if (state.mapStyle === "satellite") return;
     state.mapStyle = "satellite";
@@ -361,6 +389,7 @@ function renderVehiclesAndEta() {
       activeUnits.length > 0
         ? "Switch direction or tap Locate Moto"
         : "Start Rider Mode or tap Demo Ride";
+    el.collapsedSummary.textContent = `${selectedStop?.name || "SM Station"} • ${el.etaValue.textContent}`;
     el.freshDot.className = "live-dot";
     el.freshText.textContent = activeUnits.length > 0 ? "Active on opposite route" : "No signal yet";
     el.secondArrival.textContent = "";
@@ -372,6 +401,7 @@ function renderVehiclesAndEta() {
   const next = arrivals[0];
   el.etaValue.textContent = next.label;
   el.etaSub.textContent = `Next arrival (${next.mode === "ejeep" ? "E-Jeep" : "Motorcycle"})`;
+  el.collapsedSummary.textContent = `${selectedStop?.name || "SM Station"} • ${next.label}`;
   el.freshDot.className = `live-dot ${next.ageSeconds <= 20 ? "fresh" : "stale"}`;
   el.freshText.textContent = formatFreshness(next.ageSeconds);
   el.secondArrival.textContent = arrivals[1] ? `After that: ${arrivals[1].label}` : "";
