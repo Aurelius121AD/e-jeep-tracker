@@ -1,0 +1,67 @@
+{
+  "province": "Pampanga",
+  "notes": "Angeles City uses a strict 11-color coding system for local inner-city PUJs. Provincial/inter-town traditional jeepneys (including Porac/Manibaug Paralaya, San Fernando, Mabalacat, Guagua, Magalang, Mexico, Apalit) do not use a single mandated paint color and are identified by windshield placards. Modernized air-conditioned E-Jeeps use white/cooperative livery with route signboards.",
+  "angelesColorCoded": [
+    { "color": "Beige", "hex": "#D6C5A5", "route": "Friendship – Main Gate", "keyAreas": ["Korea Town", "Friendship Highway", "Don Juico Ave (Perimeter Rd)", "Clark Main Gate"] },
+    { "color": "Gray", "hex": "#6B7280", "route": "Check Point – Balibago – Holy", "keyAreas": ["Check Point", "Balibago", "Holy Angel University (HAU)", "Angeles City Proper"] },
+    { "color": "Yellow", "hex": "#EAB308", "route": "Villa Pampang – Pampang", "keyAreas": ["Villa Pampang", "Pampang Public Market", "Super 8"] },
+    { "color": "Green", "hex": "#16A34A", "route": "Marisol – Pampang", "keyAreas": ["Marisol Subdivision (Lourdes Sur East)", "Pampang Market"] },
+    { "color": "Blue", "hex": "#2563EB", "route": "Pandan – Pampang", "keyAreas": ["Pandan", "Pampang District"] },
+    { "color": "Red", "hex": "#DC2626", "route": "Sapang Bato – Angeles", "keyAreas": ["Sapang Bato", "Downtown Angeles City"] },
+    { "color": "Orange", "hex": "#EA580C", "route": "Sunset – Nepo", "keyAreas": ["Sunset Estate", "Cuayan", "Nepo Mart", "Downtown Angeles"] },
+    { "color": "White", "hex": "#F8FAFC", "route": "Check Point – Hensonville – Holy", "keyAreas": ["Check Point", "Hensonville", "Holy Angel University"] },
+    { "color": "Purple", "hex": "#9333EA", "route": "Check Point – Holy – Highway", "keyAreas": ["Check Point", "Holy (City Center)", "MacArthur Highway"] },
+    { "color": "Pink", "hex": "#EC4899", "route": "Capaya – Angeles", "keyAreas": ["Capaya", "Inner Angeles City"] },
+    { "color": "Silver", "hex": "#94A3B8", "route": "Clark – Main Gate – Dau", "keyAreas": ["Clark Freeport Main Gate", "SM City Clark", "Dau Bus Terminal"] }
+  ],
+  "provincialAndInterTown": [
+    {
+      "area": "Porac & Manibaug Paralaya",
+      "colorSystem": "Varies by operator (use windshield placard: 'Porac', 'Manibaug', 'Angeles')",
+      "routes": [
+        "Manibaug Paralaya / Porac Poblacion ⇄ Angeles City (via Friendship / Checkpoint / Nepo Mart)",
+        "Porac ⇄ Megadike / Bacolor / Guagua / San Fernando connectors"
+      ]
+    },
+    {
+      "area": "City of San Fernando (Provincial Hub)",
+      "colorSystem": "Traditional varies (placard-based); Modern E-Jeeps use white/coop livery",
+      "hubs": ["SM City Pampanga / Robinsons Starmills (Intersection)", "City Transport Terminal (Brgy. San Juan)", "San Fernando Public Market"],
+      "routes": [
+        "San Fernando ⇄ Angeles City (via MacArthur Hwy / Telabastagan)",
+        "San Fernando ⇄ Guagua / Bacolor / Lubao (via Olongapo-Gapan Rd)",
+        "San Fernando ⇄ Sasmuan (via Guagua)",
+        "San Fernando ⇄ Mexico / Arayat",
+        "San Fernando ⇄ Apalit / Calumpit (via MacArthur Hwy)",
+        "San Fernando Local Loops (Maimpis, Calulut, Dolores, San Isidro)"
+      ]
+    },
+    {
+      "area": "Mabalacat, Dau & Magalang",
+      "colorSystem": "Traditional varies (placard-based); Modern E-Jeeps use white/coop livery",
+      "hubs": ["Dau Bus Terminal", "Mabalacat Public Market", "SM City Clark"],
+      "routes": [
+        "Mabalacat (Bundagul / Sapang Balen) ⇄ Dau ⇄ Angeles City (SM Clark / Nepo)",
+        "Mabalacat / Dau ⇄ Bamban / Capas (Tarlac)",
+        "Magalang (Sta. Cruz) ⇄ Mabalacat / Angeles City (Checkpoint / Heritage)"
+      ]
+    },
+    {
+      "area": "Guagua, Lubao, Bacolor & Sasmuan",
+      "colorSystem": "Traditional varies (placard-based); Modern E-Jeeps by Guagua/Betis/Bacolor & Lubao TSC",
+      "routes": [
+        "Guagua ⇄ SM City Pampanga / San Fernando (via OG Road or Bacolor)",
+        "Lubao ⇄ Guagua ⇄ San Fernando",
+        "Sasmuan ⇄ Guagua ⇄ San Fernando"
+      ]
+    },
+    {
+      "area": "Mexico, Arayat & Apalit",
+      "colorSystem": "Traditional varies (placard-based); Modern E-Jeeps by One Mexico Prime & Kapampangan TSC",
+      "routes": [
+        "Mexico / Arayat ⇄ San Fernando (Intersection / SM Pampanga)",
+        "Apalit ⇄ San Fernando (via MacArthur Hwy)"
+      ]
+    }
+  ]
+}

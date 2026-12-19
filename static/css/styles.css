@@ -202,28 +202,27 @@ a {
   border-color: var(--sky-500);
 }
 
-/* Bottom Sheet (Collapsible & Swipeable) */
+/* Bottom Sheet (Pure GPU 60fps translate3d Collapse — Zero Layout Reflow) */
 .bottom-sheet {
   position: fixed;
   bottom: 14px;
   left: 50%;
-  transform: translateX(-50%);
   width: calc(100% - 24px);
   max-width: 520px;
   z-index: 1000;
   background: rgba(255, 255, 255, 0.98);
-  backdrop-filter: blur(14px);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   padding: 10px 18px 16px;
   box-shadow: var(--shadow-lg);
-  transition: max-width 0.25s ease, padding 0.25s ease, border-radius 0.25s ease, transform 0.25s ease;
+  transform: translate3d(-50%, 0, 0);
+  will-change: transform;
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  contain: layout style;
 }
 
 .bottom-sheet.collapsed {
-  max-width: 310px;
-  padding: 8px 14px 10px;
-  border-radius: var(--radius-full);
+  transform: translate3d(-50%, calc(100% - 50px), 0);
 }
 
 .sheet-toggle-area {
@@ -235,10 +234,6 @@ a {
   align-items: center;
   gap: 6px;
   margin-bottom: 10px;
-}
-
-.bottom-sheet.collapsed .sheet-toggle-area {
-  margin-bottom: 0;
 }
 
 .sheet-handle {
@@ -264,13 +259,11 @@ a {
   overflow: hidden;
   text-overflow: ellipsis;
   opacity: 0;
-  max-width: 0;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.16s ease;
 }
 
 .bottom-sheet.collapsed .collapsed-summary {
   opacity: 1;
-  max-width: 210px;
 }
 
 .sheet-chevron {
@@ -286,14 +279,11 @@ a {
 }
 
 .sheet-content {
-  overflow: hidden;
-  max-height: 360px;
   opacity: 1;
-  transition: max-height 0.28s ease, opacity 0.2s ease;
+  transition: opacity 0.16s ease;
 }
 
 .bottom-sheet.collapsed .sheet-content {
-  max-height: 0;
   opacity: 0;
   pointer-events: none;
 }
