@@ -18,7 +18,7 @@
   <!-- Turf.js (Free Route-Snapping & Distance Math) -->
   <script src="https://unpkg.com/@turf/turf@7/turf.min.js"></script>
 
-  <link rel="stylesheet" href="./static/css/styles.css?v=5" />
+  <link rel="stylesheet" href="./static/css/styles.css?v=6" />
 </head>
 <body class="viewer-body">
   <!-- Floating Top Bar -->
@@ -50,6 +50,12 @@
     <button id="layerStreetsBtn" class="map-pill" type="button">3D Streets</button>
     <button id="toggle3dBtn" class="map-pill active" type="button" title="Toggle 3D tilt view">3D</button>
     <button id="followMotoBtn" class="map-pill" type="button" title="Center map on live motorcycle">Locate Moto</button>
+  </div>
+
+  <!-- Floating Road Incident Alert Banner (Shown when rider reports an incident) -->
+  <div id="incidentBanner" class="incident-banner hidden" role="alert">
+    <span id="incidentBannerText">Road Alert</span>
+    <button id="incidentDismissBtn" class="incident-dismiss" type="button" aria-label="Dismiss alert">✕</button>
   </div>
 
   <!-- Full-Screen 3D Map -->
@@ -97,12 +103,12 @@
 
       <div class="meta-row">
         <span>Distance: <strong id="distanceVal">--</strong></span>
-        <span>Avg speed: <strong id="speedVal">--</strong></span>
+        <span id="trafficPillViewer" class="traffic-pill clear">Traffic: Smooth</span>
         <span>Backend: <strong id="backendLabel">Firebase Live</strong></span>
       </div>
     </div>
   </section>
 
-  <script type="module" src="./static/js/viewer.js?v=5"></script>
+  <script type="module" src="./static/js/viewer.js?v=6"></script>
 </body>
 </html>

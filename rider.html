@@ -10,7 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800&display=swap" rel="stylesheet" />
 
   <script src="https://unpkg.com/@turf/turf@7/turf.min.js"></script>
-  <link rel="stylesheet" href="./static/css/styles.css?v=3" />
+  <link rel="stylesheet" href="./static/css/styles.css?v=6" />
 </head>
 <body class="rider-body">
   <div class="rider-shell">
@@ -78,6 +78,20 @@
         </div>
       </section>
 
+      <!-- 1-Tap Road Incident Reporting -->
+      <section class="incident-panel">
+        <div class="incident-header">
+          <span class="incident-title">Report Road Condition</span>
+          <span id="trafficBadgeRider" class="traffic-pill clear">Traffic: Smooth</span>
+        </div>
+        <div class="incident-grid">
+          <button class="incident-btn" type="button" data-incident="heavy_traffic">Traffic Jam</button>
+          <button class="incident-btn" type="button" data-incident="flood">Flood / Block</button>
+          <button class="incident-btn" type="button" data-incident="accident">Accident</button>
+          <button class="incident-btn clear-btn" type="button" data-incident="clear">Clear Alert</button>
+        </div>
+      </section>
+
       <!-- Utility Controls -->
       <section class="utility-row">
         <button id="recordRouteBtn" class="btn-outline" type="button">
@@ -99,6 +113,6 @@
     </main>
   </div>
 
-  <script type="module" src="./static/js/rider.js?v=3"></script>
+  <script type="module" src="./static/js/rider.js?v=6"></script>
 </body>
 </html>

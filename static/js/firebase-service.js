@@ -92,6 +92,58 @@ export async function publishVehicle(unitId, payload) {
   }
 }
 
+const LOCAL_INCIDENT_KEY = "ejeep_tracker_incident_v1";
+
+export async function subscribeIncident(onUpdate) {
+  if (isFirebaseConfigured()) {
+    await ensureFirebase();
+    const { ref, onValue } = fbModules.dbMod;
+    const incRef = ref(fbDb, "incidents/active");
+    const unsub = onValue(incRef, (snap) => onUpdate(snap.val() || null));
+    return () => unsub();
+  }
+
+  const channel = "BroadcastChannel" in window ? new BroadcastChannel(CHANNEL_NAME) : null;
+  const readLocal = () => {
+    try {
+      return JSON.parse(localStorage.getItem(LOCAL_INCIDENT_KEY) || "null");
+    } catch {
+      return null;
+    }
+  };
+  const emit = () => onUpdate(readLocal());
+  const onStorage = (e) => {
+    if (e.key === LOCAL_INCIDENT_KEY) emit();
+  };
+  window.addEventListener("storage", onStorage);
+  if (channel) channel.onmessage = () => emit();
+  emit();
+  return () => {
+    window.removeEventListener("storage", onStorage);
+    if (channel) channel.close();
+  };
+}
+
+export async function publishIncident(incidentPayload) {
+  if (isFirebaseConfigured()) {
+    await ensureFirebase();
+    const { ref, set } = fbModules.dbMod;
+    await set(ref(fbDb, "incidents/active"), incidentPayload);
+    return;
+  }
+
+  if (incidentPayload === null) {
+    localStorage.removeItem(LOCAL_INCIDENT_KEY);
+  } else {
+    localStorage.setItem(LOCAL_INCIDENT_KEY, JSON.stringify(incidentPayload));
+  }
+  if ("BroadcastChannel" in window) {
+    const ch = new BroadcastChannel(CHANNEL_NAME);
+    ch.postMessage({ type: "incident-update" });
+    ch.close();
+  }
+}
+
 export async function onAuthChange(callback) {
   if (!isFirebaseConfigured()) {
     callback({ uid: "local-rider", email: "prototype@local" });

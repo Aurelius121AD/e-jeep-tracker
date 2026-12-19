@@ -1,12 +1,13 @@
-import { APP_CONFIG, isFirebaseConfigured } from "./config.js";
+import { APP_CONFIG, isFirebaseConfigured } from "./config.js?v=6";
 import {
   getBackendName,
   onAuthChange,
+  publishIncident,
   publishVehicle,
   signInRider,
   signOutRider,
-} from "./firebase-service.js";
-import { detectTerminalDirection } from "./eta.js";
+} from "./firebase-service.js?v=6";
+import { detectTerminalDirection } from "./eta.js?v=6";
 
 const state = {
   onDuty: false,
@@ -22,6 +23,9 @@ const state = {
   recordedCoords: [],
   simTimer: null,
   simProgressKm: 0,
+  lastCoords: { lat: 15.1331, lng: 120.59 },
+  lowSpeedSinceMs: null,
+  trafficStatus: "clear",
 };
 
 const el = {
@@ -49,6 +53,7 @@ const el = {
   recordRouteBtn: document.getElementById("recordRouteBtn"),
   modeToggleBtn: document.getElementById("modeToggleBtn"),
   simGpsBtn: document.getElementById("simGpsBtn"),
+  trafficBadgeRider: document.getElementById("trafficBadgeRider"),
 };
 
 async function init() {
@@ -122,6 +127,31 @@ function bindEvents() {
 
   el.recordRouteBtn.addEventListener("click", toggleRouteRecording);
   el.simGpsBtn.addEventListener("click", toggleSimulatedGps);
+
+  // 1-Tap Road Incident Reporting
+  const incidentLabels = {
+    heavy_traffic: "Heavy Traffic Jam",
+    flood: "Flooding / Roadblock",
+    accident: "Road Accident Ahead",
+  };
+  document.querySelectorAll(".incident-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const type = btn.dataset.incident;
+      document.querySelectorAll(".incident-btn").forEach((b) => b.classList.remove("active"));
+      if (type === "clear") {
+        await publishIncident(null);
+        return;
+      }
+      btn.classList.add("active");
+      await publishIncident({
+        type,
+        label: incidentLabels[type] || "Road Incident",
+        lat: state.lastCoords.lat,
+        lng: state.lastCoords.lng,
+        reported_at: Date.now(),
+      });
+    });
+  });
 
   // Re-acquire Wake Lock if screen comes back into focus while On Duty
   document.addEventListener("visibilitychange", () => {
@@ -226,8 +256,27 @@ async function handlePosition(coords, bypassThrottle = false) {
   const now = Date.now();
   const lat = coords.latitude;
   const lng = coords.longitude;
+  state.lastCoords = { lat, lng };
   const speedKmh = coords.speed != null && coords.speed >= 0 ? Math.round(coords.speed * 3.6) : 0;
   const heading = coords.heading != null && !Number.isNaN(coords.heading) ? Math.round(coords.heading) : 0;
+
+  // Automatic real-time traffic detection from GPS speed
+  if (speedKmh < 8) {
+    if (!state.lowSpeedSinceMs) state.lowSpeedSinceMs = now;
+    state.trafficStatus = now - state.lowSpeedSinceMs >= 20000 ? "heavy" : "moderate";
+  } else if (speedKmh < 18) {
+    state.lowSpeedSinceMs = null;
+    state.trafficStatus = "moderate";
+  } else {
+    state.lowSpeedSinceMs = null;
+    state.trafficStatus = "clear";
+  }
+
+  if (el.trafficBadgeRider) {
+    const labelMap = { clear: "Traffic: Smooth", moderate: "Traffic: Moderate", heavy: "Traffic: Heavy" };
+    el.trafficBadgeRider.textContent = labelMap[state.trafficStatus];
+    el.trafficBadgeRider.className = `traffic-pill ${state.trafficStatus}`;
+  }
 
   // Record route coordinates if recording is active
   if (state.isRecording) {
@@ -263,6 +312,7 @@ async function handlePosition(coords, bypassThrottle = false) {
     heading,
     direction: state.direction,
     mode: state.mode,
+    traffic_status: state.trafficStatus,
     on_duty: true,
     last_updated: now,
   });

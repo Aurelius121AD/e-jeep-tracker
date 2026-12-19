@@ -1,6 +1,6 @@
-import { APP_CONFIG, isFirebaseConfigured } from "./config.js?v=3";
-import { getBackendName, publishVehicle, subscribeVehicles } from "./firebase-service.js?v=3";
-import { calculateStopEta, formatFreshness, getAgeSeconds } from "./eta.js?v=3";
+import { APP_CONFIG, isFirebaseConfigured } from "./config.js?v=6";
+import { getBackendName, publishVehicle, subscribeIncident, subscribeVehicles } from "./firebase-service.js?v=6";
+import { calculateStopEta, formatFreshness, getAgeSeconds } from "./eta.js?v=6";
 
 const SATELLITE_STYLE = {
   version: 8,
@@ -52,6 +52,8 @@ const state = {
   mapStyle: "satellite",
   is3D: true,
   hasAutoFocusedLive: false,
+  activeIncident: null,
+  incidentDismissedAt: 0,
 };
 
 const el = {
@@ -64,8 +66,11 @@ const el = {
   freshText: document.getElementById("freshText"),
   secondArrival: document.getElementById("secondArrival"),
   distanceVal: document.getElementById("distanceVal"),
-  speedVal: document.getElementById("speedVal"),
+  trafficPillViewer: document.getElementById("trafficPillViewer"),
   backendLabel: document.getElementById("backendLabel"),
+  incidentBanner: document.getElementById("incidentBanner"),
+  incidentBannerText: document.getElementById("incidentBannerText"),
+  incidentDismissBtn: document.getElementById("incidentDismissBtn"),
   headerLiveDot: document.getElementById("headerLiveDot"),
   headerModeBadge: document.getElementById("headerModeBadge"),
   simToggleBtn: document.getElementById("simToggleBtn"),
@@ -82,6 +87,7 @@ const el = {
 let map = null;
 const stopMarkers = new Map();
 const vehicleMarkers = new Map();
+let incidentMarker = null;
 
 function createVehicleElement(mode = "motorcycle") {
   const wrap = document.createElement("div");
@@ -136,7 +142,15 @@ async function init() {
     renderVehiclesAndEta();
   });
 
-  setInterval(renderVehiclesAndEta, 1000);
+  await subscribeIncident((inc) => {
+    state.activeIncident = inc;
+    renderIncident();
+  });
+
+  setInterval(() => {
+    renderVehiclesAndEta();
+    renderIncident();
+  }, 1000);
 }
 
 function populateStopSelector() {
@@ -276,6 +290,13 @@ function bindEvents() {
     else if (dy < -24) setSheetCollapsed(false);
   }, { passive: true });
 
+  if (el.incidentDismissBtn) {
+    el.incidentDismissBtn.addEventListener("click", () => {
+      state.incidentDismissedAt = state.activeIncident?.reported_at || Date.now();
+      el.incidentBanner.classList.add("hidden");
+    });
+  }
+
   el.layerSatelliteBtn.addEventListener("click", () => {
     if (state.mapStyle === "satellite") return;
     state.mapStyle = "satellite";
@@ -394,11 +415,18 @@ function renderVehiclesAndEta() {
     el.freshText.textContent = activeUnits.length > 0 ? "Active on opposite route" : "No signal yet";
     el.secondArrival.textContent = "";
     el.distanceVal.textContent = "--";
-    el.speedVal.textContent = "--";
+    if (el.trafficPillViewer) {
+      el.trafficPillViewer.textContent = "Traffic: --";
+      el.trafficPillViewer.className = "traffic-pill clear";
+    }
     return;
   }
 
   const next = arrivals[0];
+  const activeUnitObj = activeUnits.find((u) => u.unit_id === next.unitId) || activeUnits[0];
+  const traffic = activeUnitObj?.traffic_status || "clear";
+  const trafficLabels = { clear: "Traffic: Smooth", moderate: "Traffic: Moderate", heavy: "Traffic: Heavy" };
+
   el.etaValue.textContent = next.label;
   el.etaSub.textContent = `Next arrival (${next.mode === "ejeep" ? "E-Jeep" : "Motorcycle"})`;
   el.collapsedSummary.textContent = `${selectedStop?.name || "SM Station"} • ${next.label}`;
@@ -406,7 +434,49 @@ function renderVehiclesAndEta() {
   el.freshText.textContent = formatFreshness(next.ageSeconds);
   el.secondArrival.textContent = arrivals[1] ? `After that: ${arrivals[1].label}` : "";
   el.distanceVal.textContent = `${next.remainingKm.toFixed(1)} km`;
-  el.speedVal.textContent = `${next.avgSpeedKmh} km/h`;
+  if (el.trafficPillViewer) {
+    el.trafficPillViewer.textContent = trafficLabels[traffic] || "Traffic: Smooth";
+    el.trafficPillViewer.className = `traffic-pill ${traffic}`;
+  }
+}
+
+function renderIncident() {
+  const inc = state.activeIncident;
+  const maxAgeMs = 30 * 60 * 1000; // Auto-expire alerts after 30 minutes
+  const isValid = inc && inc.reported_at && Date.now() - inc.reported_at < maxAgeMs;
+
+  if (!isValid) {
+    el.incidentBanner?.classList.add("hidden");
+    if (incidentMarker) {
+      incidentMarker.remove();
+      incidentMarker = null;
+    }
+    return;
+  }
+
+  const minsAgo = Math.max(1, Math.floor((Date.now() - inc.reported_at) / 60000));
+  const timeText = Date.now() - inc.reported_at < 60000 ? "just now" : `${minsAgo} min ago`;
+  if (state.incidentDismissedAt !== inc.reported_at) {
+    el.incidentBannerText.textContent = `⚠ Road Alert: ${inc.label} (${timeText})`;
+    el.incidentBanner.classList.remove("hidden");
+  }
+
+  if (map && typeof inc.lat === "number" && typeof inc.lng === "number") {
+    if (!incidentMarker) {
+      const pinEl = document.createElement("div");
+      pinEl.className = "incident-map-pin";
+      pinEl.textContent = "!";
+      const popup = new maplibregl.Popup({ offset: 18 }).setHTML(
+        `<strong>⚠ ${inc.label}</strong><br/>Reported ${timeText}`
+      );
+      incidentMarker = new maplibregl.Marker({ element: pinEl })
+        .setLngLat([inc.lng, inc.lat])
+        .setPopup(popup)
+        .addTo(map);
+    } else {
+      incidentMarker.setLngLat([inc.lng, inc.lat]);
+    }
+  }
 }
 
 function toggleSimulation() {
