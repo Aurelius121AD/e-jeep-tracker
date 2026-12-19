@@ -108,8 +108,8 @@ function initMap() {
     attributionControl: true,
   }).setView(APP_CONFIG.defaultCenter, APP_CONFIG.defaultZoom);
 
-  // Clean, free OSM-based CartoDB Voyager tiles (no API key)
-  L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+  // Official 100% free OpenStreetMap tiles (no API key required)
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
   }).addTo(map);
