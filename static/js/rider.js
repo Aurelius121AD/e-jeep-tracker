@@ -35,6 +35,7 @@ const el = {
   emailInput: document.getElementById("emailInput"),
   passwordInput: document.getElementById("passwordInput"),
   loginBtn: document.getElementById("loginBtn"),
+  testModeBtn: document.getElementById("testModeBtn"),
   authError: document.getElementById("authError"),
   logoutBtn: document.getElementById("logoutBtn"),
   dutyBtn: document.getElementById("dutyBtn"),
@@ -87,6 +88,14 @@ function bindEvents() {
       el.authError.classList.remove("hidden");
     }
   });
+
+  if (el.testModeBtn) {
+    el.testModeBtn.addEventListener("click", () => {
+      el.authCard.classList.add("hidden");
+      el.cockpit.classList.remove("hidden");
+      el.syncChip.textContent = "Firebase Test Mode";
+    });
+  }
 
   el.logoutBtn.addEventListener("click", async () => {
     stopTracking();
